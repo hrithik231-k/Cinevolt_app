@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --background: #080a0e;
+  --foreground: #f5f7fb;
+  --muted: #9ba3b4;
+  --surface: #141821;
+  --surface-strong: #1d2330;
+  --accent: #e50914;
+  --accent-cool: #20c7d7;
+  --focus: #f8d24b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.movie-scrollbar {
+  scrollbar-width: none;
+}
+
+.movie-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

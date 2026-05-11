@@ -1,0 +1,36 @@
+services:
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://movie_user:movie_password@db:5432/movie_db
+      FRONTEND_ORIGIN: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      ENVIRONMENT: development
+      SECRET_KEY: replace_me_for_local_development
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      TMDB_ACCESS_TOKEN: ${TMDB_ACCESS_TOKEN:-}
+      OMDB_API_KEY: ${OMDB_API_KEY:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+      - redis
+
+  db:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_USER: movie_user
+      POSTGRES_PASSWORD: movie_password
+      POSTGRES_DB: movie_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
