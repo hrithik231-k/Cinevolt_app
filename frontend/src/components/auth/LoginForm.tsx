@@ -76,7 +76,7 @@ export default function LoginForm() {
         remember_device: rememberDevice,
       });
 
-      saveAuthUser(data.user, rememberDevice);
+      saveAuthUser(data.user, rememberDevice, data.access_token);
       setFailedAttempts(0);
       setMessage("Signed in. Taking you to your ratings.");
       router.push("/");

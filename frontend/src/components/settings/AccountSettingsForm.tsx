@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
-import { getStoredUser, type StoredUser } from "@/lib/authStorage";
+import { AlertCircle, Check, CheckCircle, Edit3, Eye, EyeOff, Lock, Mail, User, X } from "lucide-react";
+import { getStoredToken, getStoredUser, updateStoredUsername, type StoredUser } from "@/lib/authStorage";
 
-interface FormState {
+interface PasswordFormState {
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
@@ -16,16 +16,26 @@ interface FormStatus {
   message: string;
 }
 
+const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+
 export default function AccountSettingsForm() {
   const router = useRouter();
   const [user, setUser] = useState<StoredUser | null>(null);
+
+  // Username editing state
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [usernameLoading, setUsernameLoading] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<FormStatus>({ type: null, message: "" });
+
+  // Password form state
   const [loading, setLoading] = useState(false);
   const [showPasswords, setShowPasswords] = useState({
     current: false,
     new: false,
     confirm: false,
   });
-  const [formData, setFormData] = useState<FormState>({
+  const [formData, setFormData] = useState<PasswordFormState>({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
@@ -44,11 +54,85 @@ export default function AccountSettingsForm() {
     setUser(storedUser);
   }, [router]);
 
+  // Username change handler
+  const startEditingUsername = () => {
+    if (!user) return;
+    setNewUsername(user.username);
+    setUsernameStatus({ type: null, message: "" });
+    setEditingUsername(true);
+  };
+
+  const cancelEditingUsername = () => {
+    setEditingUsername(false);
+    setNewUsername("");
+    setUsernameStatus({ type: null, message: "" });
+  };
+
+  const handleUsernameChange = async () => {
+    if (!user) return;
+    const trimmed = newUsername.trim();
+
+    if (trimmed.length < 3) {
+      setUsernameStatus({ type: "error", message: "Username must be at least 3 characters" });
+      return;
+    }
+
+    if (trimmed.toLowerCase() === user.username.toLowerCase()) {
+      setUsernameStatus({ type: "error", message: "New username must be different" });
+      return;
+    }
+
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$/.test(trimmed)) {
+      setUsernameStatus({
+        type: "error",
+        message: "Use only letters, numbers, dots, hyphens, or underscores",
+      });
+      return;
+    }
+
+    setUsernameLoading(true);
+    setUsernameStatus({ type: null, message: "" });
+
+    try {
+      const token = getStoredToken();
+      const response = await fetch(`${apiUrl}/auth/change-username`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ new_username: trimmed }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Failed to change username");
+      }
+
+      const updatedUser = await response.json();
+      // Update localStorage and local state
+      updateStoredUsername(updatedUser.username);
+      setUser({ ...user, username: updatedUser.username });
+      setEditingUsername(false);
+      setUsernameStatus({ type: "success", message: "Username updated!" });
+      setTimeout(() => setUsernameStatus({ type: null, message: "" }), 3000);
+    } catch (error) {
+      setUsernameStatus({
+        type: "error",
+        message: error instanceof Error ? error.message : "Failed to change username",
+      });
+    } finally {
+      setUsernameLoading(false);
+    }
+  };
+
+  // Password change handler
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus({ type: null, message: "" });
 
-    // Validation
     if (!formData.currentPassword) {
       setStatus({ type: "error", message: "Current password is required" });
       return;
@@ -77,13 +161,14 @@ export default function AccountSettingsForm() {
     setLoading(true);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+      const token = getStoredToken();
       const response = await fetch(`${apiUrl}/auth/change-password`, {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           current_password: formData.currentPassword,
@@ -123,15 +208,75 @@ export default function AccountSettingsForm() {
         <h2 className="mb-6 text-xl font-bold text-white">Account Information</h2>
 
         <div className="space-y-4">
-          {/* Username */}
+          {/* Username — editable */}
           <div className="rounded-md bg-white/5 p-4">
             <div className="flex items-center gap-3">
-              <User size={20} className="text-[var(--accent)]" />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Username</p>
-                <p className="mt-1 text-base font-semibold text-white">{user.username}</p>
-              </div>
+              <User size={20} className="shrink-0 text-[var(--accent)]" />
+              {editingUsername ? (
+                <div className="flex-1">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Username</p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      value={newUsername}
+                      onChange={(e) => setNewUsername(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void handleUsernameChange();
+                        if (e.key === "Escape") cancelEditingUsername();
+                      }}
+                      maxLength={80}
+                      spellCheck={false}
+                      autoFocus
+                      disabled={usernameLoading}
+                      className="w-full rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-semibold text-white placeholder-zinc-500 transition focus:border-[var(--accent)]/50 focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 disabled:cursor-not-allowed disabled:opacity-60"
+                      placeholder="Enter new username"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleUsernameChange()}
+                      disabled={usernameLoading}
+                      className="grid size-8 shrink-0 place-items-center rounded-md bg-emerald-600 text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                      aria-label="Save username"
+                    >
+                      <Check size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelEditingUsername}
+                      disabled={usernameLoading}
+                      className="grid size-8 shrink-0 place-items-center rounded-md bg-white/10 text-zinc-400 transition hover:bg-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      aria-label="Cancel editing"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  {usernameStatus.type === "error" && (
+                    <p className="mt-1.5 text-xs font-semibold text-red-400">{usernameStatus.message}</p>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-1 items-center justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Username</p>
+                    <p className="mt-1 text-base font-semibold text-white">{user.username}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={startEditingUsername}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-xs font-bold text-zinc-300 ring-1 ring-white/10 transition hover:bg-white/20 hover:text-white"
+                    aria-label="Edit username"
+                  >
+                    <Edit3 size={14} />
+                    Edit
+                  </button>
+                </div>
+              )}
             </div>
+            {!editingUsername && usernameStatus.type === "success" && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                <CheckCircle size={14} />
+                {usernameStatus.message}
+              </p>
+            )}
           </div>
 
           {/* Email */}

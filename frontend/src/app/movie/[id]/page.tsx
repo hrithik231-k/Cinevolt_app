@@ -4,6 +4,7 @@ import Image from "next/image";
 
 import MobileNav from "@/components/layout/MobileNav";
 import TopNav from "@/components/layout/TopNav";
+import FinishedActionButton from "@/components/movie/FinishedActionButton";
 import MovieMetadata from "@/components/movie/MovieMetadata";
 import MovieRail from "@/components/movie/MovieRail";
 import RatingControl from "@/components/movie/RatingControl";
@@ -61,6 +62,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
                 Rate this movie
               </ActionLink>
               <WatchlistActionButton movie={movie} />
+              <FinishedActionButton movie={movie} />
             </div>
           </div>
         </div>
@@ -72,7 +74,7 @@ export default async function MovieDetailPage({ params }: PageProps) {
           <p className="leading-7 text-zinc-300">{movie.description}</p>
         </section>
         <section id="rate-movie" className="scroll-mt-24">
-          <RatingControl initialScore={movie.average_rating} />
+          <RatingControl movieId={movie.id} initialScore={movie.average_rating} />
         </section>
       </div>
 

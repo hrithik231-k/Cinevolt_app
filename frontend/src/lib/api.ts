@@ -22,7 +22,7 @@ function movieList(items: Movie[], pageSize = items.length): MovieListResponse {
   };
 }
 
-async function getJson<T>(path: string, fallback: T, revalidate = 60): Promise<T> {
+async function getJson<T>(path: string, fallback: T, revalidate = 0): Promise<T> {
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       headers: { Accept: "application/json" },

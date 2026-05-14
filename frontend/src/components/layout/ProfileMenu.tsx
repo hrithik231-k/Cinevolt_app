@@ -6,19 +6,24 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { logoutUser } from "@/lib/authClient";
-import { clearAuthSession } from "@/lib/authStorage";
+import { clearAuthSession, getStoredUser, type StoredUser } from "@/lib/authStorage";
 
 const profileOptions = [
-  { label: "Account settings", icon: Settings },
-  { label: "My ratings", icon: Star },
-  { label: "Privacy & security", icon: ShieldCheck },
-  { label: "Help & support", icon: CircleHelp },
+  { label: "Account settings", icon: Settings, href: "/settings" },
+  { label: "My ratings", icon: Star, href: "/ratings" },
+  { label: "Privacy & security", icon: ShieldCheck, href: "/privacy" },
+  { label: "Help & support", icon: CircleHelp, href: "/help" },
 ];
 
 export default function ProfileMenu() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<StoredUser | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setUser(getStoredUser());
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -83,8 +88,12 @@ export default function ProfileMenu() {
               className="size-[52px] rounded-full bg-[var(--surface-strong)] object-cover ring-1 ring-white/15"
             />
             <div className="min-w-0">
-              <p className="truncate text-sm font-black text-white">Movie Fan</p>
-              <p className="truncate text-xs text-zinc-400">cinevault member</p>
+              <p className="truncate text-sm font-black text-white">
+                {user?.username ?? "Guest"}
+              </p>
+              <p className="truncate text-xs text-zinc-400">
+                {user?.email ?? "Not signed in"}
+              </p>
             </div>
           </div>
 
@@ -97,9 +106,7 @@ export default function ProfileMenu() {
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    if (item.label === "Account settings") {
-                      router.push("/settings");
-                    }
+                    router.push(item.href);
                     setOpen(false);
                   }}
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-semibold text-zinc-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]"

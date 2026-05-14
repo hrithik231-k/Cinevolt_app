@@ -95,7 +95,7 @@ export default function RegisterForm() {
         remember_device: rememberDevice,
       });
 
-      saveAuthUser(data.user, rememberDevice);
+      saveAuthUser(data.user, rememberDevice, data.access_token);
       setMessage("Account created. Taking you to your ratings.");
       router.push("/");
       router.refresh();
